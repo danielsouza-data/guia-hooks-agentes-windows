@@ -1,0 +1,5 @@
+prefix_rule(
+    pattern = [["git", "git.exe"], "commit", "--date"],
+    decision = "forbidden",
+    justification = "Use a data de autoria padrão do Git.",
+)

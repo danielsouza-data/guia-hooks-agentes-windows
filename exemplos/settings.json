@@ -1,0 +1,26 @@
+{
+  "hooks": {
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "node",
+            "args": [
+              "${CLAUDE_PROJECT_DIR}/exemplos/stop.mjs"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "permissions": {
+    "deny": [
+      "Bash(git push *)",
+      "Bash(*&& git push*)"
+    ],
+    "ask": [
+      "Bash(git tag *)"
+    ]
+  }
+}
