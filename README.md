@@ -8,4 +8,4 @@ node --test exemplos/stop.test.mjs
 
 By Daniel Santos.
 
-Proposed licensing for review is MIT for the example code and configuration, and [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) for the written guide and README.
+Code and configuration examples are licensed under MIT; the written guide and this README are licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
