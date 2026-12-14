@@ -1,5 +1,7 @@
 # Hooks e regras de execução no Windows
 
+> 🇺🇸 **English version:** [docs/guide.md](docs/guide.md)
+
 Guia para quem usa **Claude Code** ou **Codex CLI** no Windows (PowerShell ou Git Bash) e precisa configurar hooks, conferir permissões ou diagnosticar falhas de execução. O guia resolve problemas reais de BOM em JSON, posição de flags, `deny/ask` que não casam e `os error 5` no `codex exec` aninhado. Por Daniel Santos.
 
 ---
@@ -33,7 +35,8 @@ Guia para quem usa **Claude Code** ou **Codex CLI** no Windows (PowerShell ou Gi
 ```
 guia-hooks-agentes-windows/
 ├── docs/
-│   └── guia.md           # Guia completo (4 seções)
+│   ├── guia.md           # Guia completo (4 seções)
+│   └── guide.md          # Tradução em inglês do guia
 ├── exemplos/
 │   ├── settings.json     # Bloco hooks + permissões para .claude/settings.json
 │   ├── execpolicy.rules  # Regras Codex: bloqueia git commit --date
@@ -151,7 +154,7 @@ O código e os exemplos de configuração usam a licença [MIT](LICENSE). O guia
 
 ## English summary
 
-This Brazilian Portuguese guide covers **Claude Code hooks** and **Codex execution rules** on Windows (PowerShell / Git Bash). It solves four practical problems:
+The full guide is available in English at [docs/guide.md](docs/guide.md). The original Brazilian Portuguese guide covers **Claude Code hooks** and **Codex execution rules** on Windows (PowerShell / Git Bash). It solves four practical problems:
 
 1. **Hook `Stop` with BOM** – removes leading UTF-8 BOM (`U+FEFF`) before `JSON.parse`; returns 0 when `stop_hook_active` is true to avoid blocking the same stop again. Note: zero bytes in stdin is a different diagnostic (not BOM).
 2. **Codex `execpolicy` flag position** – `--date` as `--date=value` (single token) escapes the `git commit --date` prefix rule; `-m` before `--date` shifts the token out of the prefix, leaving `matchedRules` empty.
