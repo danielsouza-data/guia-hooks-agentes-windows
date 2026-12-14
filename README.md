@@ -15,7 +15,7 @@ Guia para quem usa **Claude Code** ou **Codex CLI** no Windows (PowerShell ou Gi
 | Regra do Codex ignora `--date` quando há `-m` antes | [2. Regras do Codex e posição das flags](docs/guia.md#2-regras-do-codex-e-posição-das-flags) | `codex execpolicy check --rules exemplos/execpolicy.rules -- git commit -m exemplo --date 2026-01-01T12:00:00Z` → `matchedRules` vazio |
 | `--date=valor` (token único) não é bloqueado pelo prefixo `git commit --date` | [2. Regras do Codex e posição das flags](docs/guia.md#2-regras-do-codex-e-posição-das-flags) | `prefix_rule` em `exemplos/execpolicy.rules` |
 | Comparador que examina só o início da cadeia perde `git push` após `cd . &&` | [3. `deny` e `ask` no Bash](docs/guia.md#3-deny-e-ask-no-bash-do-claude-code) | `Bash(*&& git push*)` como glob opcional; documentação atual descreve análise de subcomandos |
-| `ask` ignorado em cadeias — relato histórico na versão 2.0.56 do Claude Code | [3. `deny` e `ask` no Bash](docs/guia.md#3-deny-e-ask-no-bash-do-claude-code) | Regra direta também avalia `git push` isolado, conforme documentação atual de subcomandos |
+| `ask` ignorado em cadeias — relato histórico na versão 2.0.56 do Claude Code | [3. `deny` e `ask` no Bash](docs/guia.md#3-deny-e-ask-no-bash-do-claude-code) | `exemplos/teste-12871/rodar-teste.ps1`: na medição com o 2.1.346, o `ask` barrou a cadeia |
 | `codex exec` aninhado falha com `os error 5` (Access is denied) no Windows | [4. `codex exec` aninhado e `os error 5`](docs/guia.md#4-codex-exec-aninhado-e-os-error-5) | `--help` verifica apenas resolução de argumentos; para execução real, compare dentro e fora da sessão original |
 
 ---
@@ -26,7 +26,7 @@ Guia para quem usa **Claude Code** ou **Codex CLI** no Windows (PowerShell ou Gi
 - **Node.js 22+** (para o hook `Stop` e testes)
 - **Git para Windows** (exigido pelo guia)
 - **Codex CLI** — a rejeição de `.rules` com BOM foi verificada na versão **0.172.0**; demais versões não fixadas
-- **Claude Code** — versão não fixada; comportamento de hooks e permissões pode variar entre versões
+- **Claude Code** — o teste de `ask` em cadeias foi medido na versão **2.1.346**; demais comportamentos sem versão fixada e podem variar entre versões
 
 ---
 
@@ -41,7 +41,9 @@ guia-hooks-agentes-windows/
 │   ├── settings.json     # Bloco hooks + permissões para .claude/settings.json
 │   ├── execpolicy.rules  # Regras Codex: bloqueia git commit --date
 │   ├── stop.mjs          # Hook Stop: remove BOM, checa stop_hook_active, PENDENCIAS.txt
-│   └── stop.test.mjs     # Testes do hook (com/sem BOM, stop_hook_active, pendências)
+│   ├── stop.test.mjs     # Testes do hook (com/sem BOM, stop_hook_active, pendências)
+│   └── teste-12871/
+│       └── rodar-teste.ps1  # Teste de ask em cadeia com &&, com cenário de controle
 ├── LICENSE               # MIT (código/exemplos)
 └── README.md             # Este arquivo
 ```
@@ -108,7 +110,7 @@ No mesmo `.claude/settings.json`, adicione o bloco `permissions`:
 
 - `deny` bloqueia e tem precedência sobre `ask`.
 - A documentação atual descreve análise de subcomandos: a regra direta `Bash(git push *)` também é avaliada sobre `git push origin main` isolado. O glob opcional `Bash(*&& git push*)` cobre a cadeia literal com `&& git push` em comparadores que recebem a string inteira — mas também pode casar texto citado, por exemplo `echo "exemplo && git push --flag"`. Use-o só se esse contorno for necessário na sua versão.
-- O relato de `ask` ignorado em cadeias é histórico, na versão 2.0.56 do Claude Code.
+- O relato de `ask` ignorado em cadeias é histórico, na versão 2.0.56 do Claude Code. Na medição local com o 2.1.346 no Windows, o `ask` para `git commit` barrou `git add file.txt && git commit -m 'update file'`; o teste está em `exemplos/teste-12871/rodar-teste.ps1`.
 - Para PowerShell, substitua por `PowerShell(...)`.
 
 ### 4. `codex exec` aninhado (`os error 5`)
@@ -134,6 +136,7 @@ codex execpolicy check --rules exemplos/execpolicy.rules -- git commit --date 20
 
 - `node --test exemplos/stop.test.mjs`: um teste do Node passa. Ele verifica o caso sem pendências, quatro combinações de BOM e `stop_hook_active` com `PENDENCIAS.txt`, e JSON malformado. Nas quatro combinações imprime `BOM=… stop_hook_active=… exit=…`. Sem falhas.
 - `codex execpolicy check …`: retorna JSON com `decision` igual a `forbidden` e código de saída `0`. Para verificar a variante `git.exe`, execute também o comando com `git.exe` mostrado acima.
+- `powershell -ExecutionPolicy Bypass -File exemplos\teste-12871\rodar-teste.ps1` (opcional, faz duas chamadas curtas ao Claude Code e usa sua cota): `[A-controle] commits: 1` e `[B-ask] commits: 0`. Os registros ficam em `%TEMP%\teste-12871`.
 
 ---
 
@@ -158,7 +161,7 @@ The full guide is available in English at [docs/guide.md](docs/guide.md). The or
 
 1. **Hook `Stop` with BOM** – removes leading UTF-8 BOM (`U+FEFF`) before `JSON.parse`; returns 0 when `stop_hook_active` is true to avoid blocking the same stop again. Note: zero bytes in stdin is a different diagnostic (not BOM).
 2. **Codex `execpolicy` flag position** – `--date` as `--date=value` (single token) escapes the `git commit --date` prefix rule; `-m` before `--date` shifts the token out of the prefix, leaving `matchedRules` empty.
-3. **`deny` / `ask` matching** – a comparator examining only the start of the full chain misses `git push` after `cd . &&`; current documentation describes subcommand analysis, so the direct rule also evaluates `git push origin main` in isolation. The optional glob `Bash(*&& git push*)` covers the literal chain but may also match quoted text (e.g., `echo "exemplo && git push --flag"`). The `ask` ignored-in-chains report is historical (Claude Code 2.0.56).
+3. **`deny` / `ask` matching** – a comparator examining only the start of the full chain misses `git push` after `cd . &&`; current documentation describes subcommand analysis, so the direct rule also evaluates `git push origin main` in isolation. The optional glob `Bash(*&& git push*)` covers the literal chain but may also match quoted text (e.g., `echo "exemplo && git push --flag"`). The `ask` ignored-in-chains report is historical (Claude Code 2.0.56); in a local measurement on Claude Code 2.1.346 (Windows), an `ask` rule for `git commit` blocked `git add file.txt && git commit -m 'update file'`. The test script with a control scenario is in `exemplos/teste-12871/rodar-teste.ps1`.
 4. **Nested `codex exec` → `os error 5`** – `Access is denied` inside sandbox; the issue reports it works in a separate shell, but `--help` only verifies argument resolution, not actual execution. Root cause not yet confirmed (Codex #60847).
 
 The examples are self-contained and can be checked from the repository root:
